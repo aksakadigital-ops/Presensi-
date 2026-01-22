@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presensi Perpustakaan Tunas Muda</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary {
+            background-color: #1e40af;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #1e3a8a;
+            transform: translateY(-2px);
+        }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-md">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-900 leading-tight">WELCOME</h1>
+            <p class="text-lg font-medium text-blue-700">Perpustakaan Tunas Muda Desa Tambakrejo</p>
+        </div>
+
+        <!-- Form Card -->
+        <div class="glass-card p-6 md:p-8">
+            <form id="presenceForm" class="space-y-5">
+                <!-- Nama -->
+                <div>
+                    <label for="nama" class="block text-sm font-semibold text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="nama" name="nama" required 
+                        placeholder="Masukkan nama Anda"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition">
+                </div>
+
+                <!-- Alamat -->
+                <div>
+                    <label for="alamat" class="block text-sm font-semibold text-gray-700 mb-1">Alamat / Asal Daerah</label>
+                    <input type="text" id="alamat" name="alamat" required 
+                        placeholder="Contoh: RT 01 RW 02"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition">
+                </div>
+
+                <!-- Jenis Kunjungan -->
+                <div>
+                    <label for="jenis_kunjungan" class="block text-sm font-semibold text-gray-700 mb-1">Jenis Kunjungan</label>
+                    <select id="jenis_kunjungan" name="jenis_kunjungan" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition bg-white">
+                        <option value="" disabled selected>Pilih tujuan kunjungan</option>
+                        <option value="Membaca Buku">Membaca Buku</option>
+                        <option value="Meminjam Buku">Meminjam Buku</option>
+                        <option value="Menggunakan Fasilitas Internet">Menggunakan Fasilitas Internet</option>
+                        <option value="Memanfaatkan Fasilitas Lainnya">Memanfaatkan Fasilitas Lainnya</option>
+                    </select>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="submitBtn" class="w-full btn-primary text-white font-bold py-3 rounded-lg shadow-lg">
+                    <span id="btnText">Kirim</span>
+                    <div id="btnLoader" class="loader hidden"></div>
+                </button>
+            </form>
+
+            <!-- Success Message -->
+            <div id="successMessage" class="hidden text-center py-6">
+                <div class="mb-4 text-green-500">
+                    <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-gray-800 mb-2">Terima kasih!</h2>
+                <p class="text-gray-600">Presensi Anda berhasil dicatat.</p>
+                <button onclick="resetForm()" class="mt-6 text-blue-600 font-medium hover:underline text-sm">Isi kembali</button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <p class="text-center text-gray-500 text-xs mt-8">
+            &copy; 2024 Perpustakaan Tunas Muda Tambakrejo
+        </p>
+    </div>
+
+    <script>
+        // GANTI URL INI dengan URL Web App dari Google Apps Script Anda
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxLhU6PyeXPYwMTuQL0Cf5OKQTSLsQjQESc9KS2e2e1uh8-vT-xHEDR_ZERQhbfRIo3/exec";
+
+        const form = document.getElementById('presenceForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const btnLoader = document.getElementById('btnLoader');
+        const successMessage = document.getElementById('successMessage');
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            
+            // UI Loading State
+            submitBtn.disabled = true;
+            btnText.classList.add('hidden');
+            btnLoader.classList.remove('hidden');
+
+            const formData = new FormData(form);
+            
+            fetch(SCRIPT_URL, { 
+                method: 'POST', 
+                body: formData
+            })
+            .then(response => {
+                showSuccess();
+            })
+            .catch(error => {
+                console.error('Error!', error.message);
+                alert('Terjadi kesalahan saat menyimpan data. Pastikan URL Script sudah benar.');
+                resetBtn();
+            });
+        });
+
+        function showSuccess() {
+            form.classList.add('hidden');
+            successMessage.classList.remove('hidden');
+        }
+
+        function resetForm() {
+            form.reset();
+            form.classList.remove('hidden');
+            successMessage.classList.add('hidden');
+            resetBtn();
+        }
+
+        function resetBtn() {
+            submitBtn.disabled = false;
+            btnText.classList.remove('hidden');
+            btnLoader.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
